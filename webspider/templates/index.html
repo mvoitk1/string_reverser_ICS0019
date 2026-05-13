@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Euronics scraper</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 24px;
+        }
+
+        .controls {
+            display: grid;
+            gap: 12px;
+            max-width: 880px;
+            margin-bottom: 20px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        input,
+        select,
+        button {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .actions button {
+            width: auto;
+            min-width: 150px;
+        }
+
+        #status {
+            min-height: 24px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        @media (max-width: 800px) {
+            .row {
+                grid-template-columns: 1fr;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Euronics tooted</h1>
+
+    <div class="controls">
+        <div class="row">
+            <div>
+                <label for="category">Kategooria</label>
+                <select id="category">
+                    {% for option in category_options %}
+                    <option value="{{ option.value }}" {% if option.value == default_category %}selected{% endif %}>
+                        {{ option.label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="keyword">Märksõna</label>
+                <input id="keyword" type="text" value="{{ default_keyword }}" placeholder="nt iphone">
+            </div>
+            <div>
+                <label for="min-pages">Min lehti</label>
+                <input id="min-pages" type="number" min="1" step="1" value="{{ default_min_pages }}">
+            </div>
+            <div>
+                <label for="min-products">Min tooteid</label>
+                <input id="min-products" type="number" min="1" step="1" value="{{ default_min_products }}">
+            </div>
+            <div>
+                <label for="min-price">Näita tooted kallimad kui (€)</label>
+                <input id="min-price" type="number" min="0" step="1" value="0">
+            </div>
+        </div>
+        <div class="actions">
+            <button id="scrape-button" type="button">Käivita scrape</button>
+            <button id="search-button" type="button">Lae tulemused</button>
+        </div>
+        <div id="status"></div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Price</th>
+                <th>Picture href</th>
+            </tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+    </table>
+
+    <script>
+        function setStatus(message, isError = false) {
+            const status = document.getElementById("status");
+            status.textContent = message;
+            status.style.color = isError ? "#b00020" : "#1f5f2c";
+        }
+
+        async function loadProducts() {
+            const minPrice = document.getElementById("min-price").value || "0";
+            const response = await fetch(`/api/products?min_price=${encodeURIComponent(minPrice)}`);
+            const body = document.getElementById("results-body");
+            body.innerHTML = "";
+
+            if (!response.ok) {
+                const row = document.createElement("tr");
+                row.innerHTML = `<td colspan="3">Viga andmete laadimisel.</td>`;
+                body.appendChild(row);
+                setStatus("Tulemuste laadimine ebaõnnestus.", true);
+                return;
+            }
+
+            const products = await response.json();
+
+            if (products.length === 0) {
+                const row = document.createElement("tr");
+                row.innerHTML = `<td colspan="3">Tulemusi ei leitud.</td>`;
+                body.appendChild(row);
+                setStatus("Andmebaasis ei ole sobivaid tulemusi.");
+                return;
+            }
+
+            for (const product of products) {
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td>${product.title}</td>
+                    <td>${product.price}</td>
+                    <td><a href="${product.picture_href}" target="_blank" rel="noopener noreferrer">${product.picture_href}</a></td>
+                `;
+                body.appendChild(row);
+            }
+
+            setStatus(`Laetud ${products.length} toodet.`);
+        }
+
+        async function runScrape() {
+            const category = document.getElementById("category").value;
+            const keyword = document.getElementById("keyword").value || "";
+            const minPages = document.getElementById("min-pages").value || "1";
+            const minProducts = document.getElementById("min-products").value || "1";
+
+            setStatus("Scrape töötab, palun oota...");
+
+            const response = await fetch("/api/scrape", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    category,
+                    keyword,
+                    min_pages: minPages,
+                    min_products: minProducts
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                setStatus(result.error || "Scrape ebaõnnestus.", true);
+                return;
+            }
+
+            const keywordText = result.keyword ? ` Märksõna: ${result.keyword}.` : "";
+            setStatus(`Scrape valmis. Kategooria: ${result.category}.${keywordText} Leitud: ${result.count}.`);
+            await loadProducts();
+        }
+
+        document.getElementById("search-button").addEventListener("click", loadProducts);
+        document.getElementById("scrape-button").addEventListener("click", runScrape);
+        loadProducts();
+    </script>
+</body>
+</html>

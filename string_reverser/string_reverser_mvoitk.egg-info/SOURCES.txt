@@ -1,0 +1,8 @@
+README.md
+pyproject.toml
+string_reverser/__init__.py
+string_reverser/reverser.py
+string_reverser_mvoitk.egg-info/PKG-INFO
+string_reverser_mvoitk.egg-info/SOURCES.txt
+string_reverser_mvoitk.egg-info/dependency_links.txt
+string_reverser_mvoitk.egg-info/top_level.txt

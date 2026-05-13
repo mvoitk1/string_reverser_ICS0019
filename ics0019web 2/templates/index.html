@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="et">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TalTechi söögikohad</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+<header class="page-header">
+    <div>
+        <p class="eyebrow">TalTech campus</p>
+        <h1>Söögikohad ja avamisajad</h1>
+    </div>
+    <button id="show-all" type="button">Näita kõiki</button>
+</header>
+
+<main>
+    <section class="toolbar" aria-label="Otsi avamisaja järgi">
+        <form id="filter-form">
+            <label>
+                Avatud alates
+                <input id="filter-from" name="from" type="time" value="18:30" required>
+            </label>
+            <label>
+                Avatud kuni
+                <input id="filter-to" name="to" type="time" value="21:00" required>
+            </label>
+            <button type="submit">Otsi</button>
+        </form>
+        <p id="message" role="status"></p>
+    </section>
+
+    <section class="content-grid">
+        <div>
+            <h2>Kohvikud</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nimi</th>
+                        <th>Asukoht</th>
+                        <th>Teenusepakkuja</th>
+                        <th>Avatud</th>
+                        <th>Tegevused</th>
+                    </tr>
+                    </thead>
+                    <tbody id="cafes-table"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <aside>
+            <h2 id="form-title">Lisa söögikoht</h2>
+            <form id="cafe-form">
+                <input id="cafe-id" type="hidden">
+                <label>
+                    Nimi
+                    <input id="name" name="name" autocomplete="off" required>
+                </label>
+                <label>
+                    Asukoht
+                    <input id="location" name="location" autocomplete="off" required>
+                </label>
+                <label>
+                    Teenusepakkuja
+                    <input id="provider" name="provider" autocomplete="off" required>
+                </label>
+                <div class="two-columns">
+                    <label>
+                        Avatakse
+                        <input id="time-open" name="time_open" type="time" required>
+                    </label>
+                    <label>
+                        Suletakse
+                        <input id="time-closed" name="time_closed" type="time" required>
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <button type="submit">Salvesta</button>
+                    <button id="cancel-edit" class="secondary" type="button">Tühista</button>
+                </div>
+            </form>
+        </aside>
+    </section>
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
